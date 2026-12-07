@@ -523,8 +523,12 @@ namespace groute
                     // count the size of each segment in the tree
                     memset(segment_edges_total, 0, sizeof(int64_t)*segment_count*2);
                     for (uint64_t i = 0; i < segment_count; i++){
-                        uint64_t next_starter = (i == (segment_count - 1)) ? (elem_capacity) : sync_vertices_[(i+1)*segment_size].index;
-                        uint64_t segment_total_p = next_starter - sync_vertices_[i*segment_size].index;
+                        const uint64_t first_vertex = i * uint64_t(segment_size);
+                        if (first_vertex >= nnodes) break;
+                        const uint64_t next_vertex = first_vertex + segment_size;
+                        const uint64_t next_starter = next_vertex >= nnodes
+                            ? elem_capacity : sync_vertices_[next_vertex].index;
+                        uint64_t segment_total_p = next_starter - sync_vertices_[first_vertex].index;
                         uint32_t j = i + segment_count;  //tree leaves
                         while (j > 0){
                             segment_edges_total[j] += segment_total_p;
@@ -538,8 +542,12 @@ namespace groute
                     index_t end_seg = get_segment_id(end_vertex) - segment_count;
 
                     for(index_t i = start_seg; i<end_seg; i += 1) {
-                        uint64_t next_starter = (i == (segment_count - 1)) ? (elem_capacity) : sync_vertices_[(i+1)*segment_size].index;
-                        uint64_t segment_total_p = next_starter - sync_vertices_[i*segment_size].index;
+                        const uint64_t first_vertex = i * uint64_t(segment_size);
+                        if (first_vertex >= nnodes) break;
+                        const uint64_t next_vertex = first_vertex + segment_size;
+                        const uint64_t next_starter = next_vertex >= nnodes
+                            ? elem_capacity : sync_vertices_[next_vertex].index;
+                        uint64_t segment_total_p = next_starter - sync_vertices_[first_vertex].index;
                         index_t j = i + segment_count;  //tree leaves
                         segment_total_p -= segment_edges_total[j];
                         while (j > 0){

@@ -43,6 +43,7 @@ namespace sepgraph
             __host__ __device__ static bool IsDeletionDependency(
                     index_t src, index_t dst, TValue source, TValue destination,
                     uint64_t candidate, index_t parent, bool parent_tight) {
+                if (src == dst) return false;
                 return parent == src ||
                     (source != static_cast<TValue>(UINT32_MAX) &&
                      candidate == static_cast<uint64_t>(destination) && !parent_tight);

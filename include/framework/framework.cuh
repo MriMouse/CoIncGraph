@@ -1380,11 +1380,34 @@ namespace sepgraph {
 
                 GROUTE_CUDA_CHECK(cudaMalloc(&(this->work_size_d), 2 * sizeof(uint32_t)));
                 EnsureTypeDevicePointer();
+                const size_t vertex_count = m_graph_datum->nnodes;
+                std::vector<bool> seen_sources;
                 size_t max_patch_records = 0;
-                for (const auto &batch_size : load_update.m_batch_size) {
-                    max_patch_records = std::max<size_t>(
-                        max_patch_records,
-                        static_cast<size_t>(batch_size.first) + batch_size.second);
+                size_t add_begin = 0;
+                size_t del_begin = 0;
+                for (const auto &[add_count, del_count] : load_update.m_batch_size) {
+                    const size_t add_end = add_begin + add_count;
+                    const size_t del_end = del_begin + del_count;
+                    size_t patch_records = static_cast<size_t>(add_count) + del_count;
+                    if (patch_records > vertex_count) {
+                        // Each phase can publish at most one descriptor per updated source.
+                        seen_sources.assign(vertex_count, false);
+                        patch_records = 0;
+                        const auto count_sources = [&](const auto &edges, size_t begin, size_t end) {
+                            for (size_t i = begin; i < end; ++i) {
+                                const auto source = edges[i].u;
+                                if (source < vertex_count && !seen_sources[source]) {
+                                    seen_sources[source] = true;
+                                    ++patch_records;
+                                }
+                            }
+                        };
+                        count_sources(load_update.added_edges_w, add_begin, add_end);
+                        count_sources(load_update.deleted_edges_w, del_begin, del_end);
+                    }
+                    max_patch_records = std::max(max_patch_records, patch_records);
+                    add_begin = add_end;
+                    del_begin = del_end;
                 }
                 m_vcsr_dev_graph_allocator->ReserveSparsePublicationCapacity(
                     max_patch_records, FLAGS_check);

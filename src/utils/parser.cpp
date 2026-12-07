@@ -341,6 +341,7 @@ graph_t *ReadGraphMarket_bigdata(char *filename,idx_t weight_num)
     }
     infile.close();
     graph->nvtxs++;
+    xadj_pri.resize(graph->nvtxs);
 
     
     graph->readvw = false;
@@ -396,7 +397,7 @@ graph_t *ReadGraphMarket_bigdata(char *filename,idx_t weight_num)
 
     }
     infile.close();
-    delete[] outDegreeCounter;
+    free(outDegreeCounter);
 
     return graph;
 }
